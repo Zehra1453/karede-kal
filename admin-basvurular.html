@@ -1,24 +1,23 @@
+
 <!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Karede Kal - Yönetim Paneli</title>
+<title>Karede Kal Yönetim</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;padding:20px;background:#101010;color:#fff;font-family:Arial,sans-serif}
+body{margin:0;padding:20px;background:#101010;color:white;font-family:Arial}
 main{max-width:850px;margin:auto}
-h1{color:#ff8a24;text-align:center}
-input,button{width:100%;padding:13px;margin:7px 0;border:0;border-radius:7px}
+h1{text-align:center;color:#ff8a24}
+input,button{width:100%;padding:13px;margin:7px 0;border:0;border-radius:7px;box-sizing:border-box}
 input{background:#252525;color:white}
-button{background:#ff8a24;color:#111;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.5}
-.card{background:#202020;padding:16px;margin:15px 0;border-radius:10px}
-.card img{width:100%;max-height:400px;object-fit:contain;background:#111}
+button{background:#ff8a24;font-weight:bold;cursor:pointer}
 .reject{background:#b83232;color:white}
+.card{background:#202020;padding:16px;margin:15px 0;border-radius:10px}
+.card img{width:100%;max-height:400px;object-fit:contain}
 #panel{display:none}
-#mesaj{color:#ffb36b;white-space:pre-wrap}
+#mesaj{white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -26,243 +25,163 @@ button:disabled{opacity:.5}
 <h1>Karede Kal Yönetim</h1>
 
 <section id="giris">
-  <input id="email" type="email" placeholder="Yönetici e-posta adresi">
-  <input id="sifre" type="password" placeholder="Şifre">
-  <button onclick="girisYap()">Giriş Yap</button>
+<input id="email" type="email" placeholder="Yönetici e-posta adresi">
+<input id="sifre" type="password" placeholder="Şifre">
+<button onclick="girisYap()">Giriş Yap</button>
 </section>
 
 <section id="panel">
-  <button onclick="listele()">Başvuruları Yenile</button>
-  <button onclick="cikisYap()">Çıkış Yap</button>
-  <div id="basvurular"></div>
+<button onclick="listele()">Başvuruları Yenile</button>
+<button onclick="cikisYap()">Çıkış Yap</button>
+<div id="basvurular"></div>
 </section>
 
 <p id="mesaj"></p>
 </main>
 
 <script>
-const SUPABASE_URL = "https://zrvjdwxuurldboxmpmzj.supabase.co";
-const SUPABASE_KEY = "sb_publishable_Y2EYP4DQLhAlp5-xVVAQlw_mMBeryim";
+const SUPABASE_URL="https://zrvjdwxuurldboxmpmzj.supabase.co";
+const SUPABASE_KEY="sb_publishable_Y2EYP4DQLhALp5-xVVAQlw_mMBeryim";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const mesaj=document.getElementById("mesaj");
+const giris=document.getElementById("giris");
+const panel=document.getElementById("panel");
+const basvurular=document.getElementById("basvurular");
 
-const mesaj = document.getElementById("mesaj");
-const giris = document.getElementById("giris");
-const panel = document.getElementById("panel");
-const basvurular = document.getElementById("basvurular");
-
-function bilgi(yazi){
-  mesaj.textContent = yazi;
-}
+function bilgi(yazi){mesaj.textContent=yazi;}
 
 async function girisYap(){
-  bilgi("Giriş kontrol ediliyor...");
-
-  const email = document.getElementById("email").value.trim();
-  const sifre = document.getElementById("sifre").value;
-
-  const {error} = await db.auth.signInWithPassword({
-    email,
-    password:sifre
-  });
-
-  if(error){
-    bilgi("Giriş hatası: " + error.message);
-    return;
-  }
-
-  await yoneticiKontrol();
+bilgi("Giriş kontrol ediliyor...");
+const email=document.getElementById("email").value.trim();
+const sifre=document.getElementById("sifre").value;
+const {error}=await db.auth.signInWithPassword({email,password:sifre});
+if(error){bilgi("Giriş hatası: "+error.message);return;}
+await yoneticiKontrol();
 }
 
 async function yoneticiKontrol(){
-  const {data,error} = await db.rpc("yonetici_mi");
-
-  if(error || data !== true){
-    await db.auth.signOut();
-    bilgi("Bu hesap yönetici olarak yetkilendirilmemiş.");
-    return;
-  }
-
-  giris.style.display="none";
-  panel.style.display="block";
-  bilgi("Yönetici girişi başarılı.");
-  await listele();
+const {data,error}=await db.rpc("yonetici_mi");
+if(error||data!==true){
+await db.auth.signOut();
+bilgi("Yönetici yetkisi doğrulanamadı: "+(error?.message||"Yetki bulunamadı"));
+return;
+}
+giris.style.display="none";
+panel.style.display="block";
+bilgi("Yönetici girişi başarılı.");
+await listele();
 }
 
 async function cikisYap(){
-  await db.auth.signOut();
-  panel.style.display="none";
-  giris.style.display="block";
-  basvurular.innerHTML="";
-  bilgi("Çıkış yapıldı.");
+await db.auth.signOut();
+panel.style.display="none";
+giris.style.display="block";
+basvurular.innerHTML="";
+bilgi("Çıkış yapıldı.");
 }
 
 function uzantiBul(yol){
-  const parca = yol.split(".").pop().split("?")[0].toLowerCase();
-  return ["jpg","jpeg","png","webp"].includes(parca) ? parca : "jpg";
+const ext=yol.split(".").pop().split("?")[0].toLowerCase();
+return ["jpg","jpeg","png","webp"].includes(ext)?ext:"jpg";
 }
 
 async function listele(){
-  basvurular.innerHTML="Başvurular yükleniyor...";
-  bilgi("");
+basvurular.innerHTML="Başvurular yükleniyor...";
+const {data,error}=await db.from("kare_fotograf_basvurulari")
+.select("*").eq("durum","bekliyor").order("created_at",{ascending:true});
+if(error){basvurular.textContent="Listeleme hatası: "+error.message;return;}
+basvurular.innerHTML="";
+if(!data||data.length===0){basvurular.textContent="Bekleyen başvuru yok.";return;}
 
-  const {data,error} = await db
-    .from("kare_fotograf_basvurulari")
-    .select("*")
-    .eq("durum","bekliyor")
-    .order("created_at",{ascending:true});
+for(const item of data){
+const kart=document.createElement("div");
+kart.className="card";
+const baslik=document.createElement("h3");
+baslik.textContent="Başvuru: "+item.id;
+kart.appendChild(baslik);
 
-  if(error){
-    basvurular.textContent="Listeleme hatası: "+error.message;
-    return;
-  }
+const alan=document.createElement("p");
+alan.textContent="Başlangıç: "+item.baslangic_satir+". satır, "+item.baslangic_sutun+". sütun | "+item.yukseklik+" × "+item.genislik+" kare";
+kart.appendChild(alan);
 
-  basvurular.innerHTML="";
+if(item.instagram_link){
+const p=document.createElement("p");
+p.textContent="Instagram: "+item.instagram_link;
+kart.appendChild(p);
+}
 
-  if(!data || data.length===0){
-    basvurular.textContent="Bekleyen başvuru yok.";
-    return;
-  }
+const resim=document.createElement("img");
+resim.alt="Başvuru fotoğrafı";
+kart.appendChild(resim);
 
-  for(const item of data){
-    const kart=document.createElement("div");
-    kart.className="card";
+const onay=document.createElement("button");
+onay.textContent="Fotoğrafı Onayla ve Yayımla";
+onay.onclick=()=>fotografiYayinla(item,onay);
+kart.appendChild(onay);
 
-    const baslik=document.createElement("h3");
-    baslik.textContent="Başvuru: "+item.id;
-    kart.appendChild(baslik);
+const neden=document.createElement("input");
+neden.placeholder="Ret nedeni (isteğe bağlı)";
+kart.appendChild(neden);
 
-    const alan=document.createElement("p");
-    alan.textContent=
-      "Başlangıç: "+item.baslangic_satir+". satır, "+
-      item.baslangic_sutun+". sütun | "+
-      item.yukseklik+" × "+item.genislik+" kare";
-    kart.appendChild(alan);
+const red=document.createElement("button");
+red.className="reject";
+red.textContent="Başvuruyu Reddet";
+red.onclick=()=>fotografiReddet(item,neden.value,red);
+kart.appendChild(red);
 
-    if(item.instagram_link){
-      const insta=document.createElement("p");
-      insta.textContent="Instagram: "+item.instagram_link;
-      kart.appendChild(insta);
-    }
+basvurular.appendChild(kart);
 
-    if(item.kullanici_adi){
-      const kullanici=document.createElement("p");
-      kullanici.textContent="Kullanıcı: "+item.kullanici_adi;
-      kart.appendChild(kullanici);
-    }
-
-    const resim=document.createElement("img");
-    resim.alt="Başvuru fotoğrafı";
-    kart.appendChild(resim);
-
-    const onay=document.createElement("button");
-    onay.textContent="Fotoğrafı Onayla ve Yayımla";
-    onay.onclick=()=>fotografiYayinla(item,onay);
-    kart.appendChild(onay);
-
-    const redNedeni=document.createElement("input");
-    redNedeni.placeholder="Ret nedeni (isteğe bağlı)";
-    kart.appendChild(redNedeni);
-
-    const red=document.createElement("button");
-    red.className="reject";
-    red.textContent="Başvuruyu Reddet";
-    red.onclick=()=>fotografiReddet(item,redNedeni.value,red);
-    kart.appendChild(red);
-
-    basvurular.appendChild(kart);
-
-    const {data:fotoData,error:fotoError}=await db.storage
-      .from("kare-fotograflari")
-      .createSignedUrl(item.foto_yolu,3600);
-
-    if(fotoError){
-      resim.alt="Fotoğraf açılamadı: "+fotoError.message;
-    }else{
-      resim.src=fotoData.signedUrl;
-    }
-  }
+const {data:foto,error:fotoError}=await db.storage
+.from("kare-fotograflari").createSignedUrl(item.foto_yolu,3600);
+if(fotoError){resim.alt="Fotoğraf açılamadı: "+fotoError.message;}
+else{resim.src=foto.signedUrl;}
+}
 }
 
 async function fotografiYayinla(item,button){
-  if(!confirm("Bu fotoğrafı yayımlamak istiyor musun?")) return;
+if(!confirm("Bu fotoğrafı yayımlamak istiyor musun?"))return;
+button.disabled=true;
+bilgi("Fotoğraf yayımlanıyor...");
+try{
+const {data:dosya,error:indirmeHatasi}=await db.storage
+.from("kare-fotograflari").download(item.foto_yolu);
+if(indirmeHatasi)throw indirmeHatasi;
 
-  button.disabled=true;
-  bilgi("Fotoğraf yayımlanıyor...");
+const yol="onayli/"+item.id+"."+uzantiBul(item.foto_yolu);
+const {error:yuklemeHatasi}=await db.storage
+.from("kareler-yayinda").upload(yol,dosya,{
+contentType:dosya.type||"image/jpeg",upsert:true
+});
+if(yuklemeHatasi)throw yuklemeHatasi;
 
-  try{
-    const {data:dosya,error:indirmeHatasi}=await db.storage
-      .from("kare-fotograflari")
-      .download(item.foto_yolu);
-
-    if(indirmeHatasi) throw indirmeHatasi;
-
-    const uzanti=uzantiBul(item.foto_yolu);
-    const yeniYol="onayli/"+item.id+"."+uzanti;
-
-    const {error:yuklemeHatasi}=await db.storage
-      .from("kareler-yayinda")
-      .upload(yeniYol,dosya,{
-        contentType:dosya.type || "image/jpeg",
-        upsert:true
-      });
-
-    if(yuklemeHatasi) throw yuklemeHatasi;
-
-    const {data:adresData}=db.storage
-      .from("kareler-yayinda")
-      .getPublicUrl(yeniYol);
-
-    const publicUrl=adresData.publicUrl;
-
-    const {data:sonuc,error:yayinaAlmaHatasi}=await db.rpc(
-      "kare_fotografini_yayinla",
-      {
-        basvuru_id:item.id,
-        foto_adresi:publicUrl
-      }
-    );
-
-    if(yayinaAlmaHatasi) throw yayinaAlmaHatasi;
-    if(sonuc!==true) throw new Error("Yayınlama onayı alınamadı.");
-
-    bilgi("Fotoğraf başarıyla yayımlandı.");
-    await listele();
-
-  }catch(error){
-    bilgi("Yayınlama hatası: "+error.message);
-    button.disabled=false;
-  }
+const {data:adres}=db.storage.from("kareler-yayinda").getPublicUrl(yol);
+const {data:sonuc,error}=await db.rpc("kare_fotografini_yayinla",{
+basvuru_id:item.id,foto_adresi:adres.publicUrl
+});
+if(error)throw error;
+if(sonuc!==true)throw new Error("Yayınlama onayı alınamadı.");
+bilgi("Fotoğraf başarıyla yayımlandı.");
+await listele();
+}catch(error){
+bilgi("Yayınlama hatası: "+error.message);
+button.disabled=false;
+}
 }
 
 async function fotografiReddet(item,neden,button){
-  if(!confirm("Bu başvuruyu reddetmek istiyor musun?")) return;
-
-  button.disabled=true;
-
-  const {error}=await db
-    .from("kare_fotograf_basvurulari")
-    .update({
-      durum:"reddedildi",
-      red_nedeni:neden.trim() || "Başvuru uygun bulunmadı."
-    })
-    .eq("id",item.id)
-    .eq("durum","bekliyor");
-
-  if(error){
-    bilgi("Reddetme hatası: "+error.message);
-    button.disabled=false;
-    return;
-  }
-
-  bilgi("Başvuru reddedildi.");
-  await listele();
+if(!confirm("Bu başvuruyu reddetmek istiyor musun?"))return;
+button.disabled=true;
+const {error}=await db.from("kare_fotograf_basvurulari")
+.update({durum:"reddedildi",red_nedeni:neden.trim()||"Başvuru uygun bulunmadı."})
+.eq("id",item.id).eq("durum","bekliyor");
+if(error){bilgi("Reddetme hatası: "+error.message);button.disabled=false;return;}
+bilgi("Başvuru reddedildi.");
+await listele();
 }
 
-db.auth.getSession().then(async ({data})=>{
-  if(data.session){
-    await yoneticiKontrol();
-  }
+db.auth.getSession().then(async({data})=>{
+if(data.session)await yoneticiKontrol();
 });
 </script>
 </body>
