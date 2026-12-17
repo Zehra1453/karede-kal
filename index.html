@@ -1,12 +1,13 @@
 
 
+
 <!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Karede Kal | Bir kare de senin olsun</title>
-<meta name="description" content="10.000 karelik ortak alanda kendi fotoğrafına yer aç. Bir kare de senin olsun.">
+<meta name="description" content="10.000 karelik ortak alanda kendi fotoğrafına yer aç.">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101010;color:#fff;font-family:Arial,sans-serif}
@@ -22,7 +23,7 @@ main{max-width:1100px;margin:auto;padding:15px}
 .cell.taken{background:#ff8a24;cursor:not-allowed}
 .cell.selected{outline:2px solid #fff;background:#ff8a24}
 .cell img{width:100%;height:100%;object-fit:cover;display:block}
-#status,#selectionInfo{text-align:center;padding:12px;color:#ff8a24;font-weight:bold;line-height:1.5}
+#status,#selectionInfo{text-align:center;padding:12px;color:#ff8a24;font-weight:bold;line-height:1.5;overflow-wrap:anywhere}
 .reset-button,.upload button{padding:13px 18px;background:#ff8a24;border:0;border-radius:7px;font-weight:bold;margin-top:12px;cursor:pointer}
 .reset-button{display:block;margin:10px auto}
 .upload{max-width:500px;margin:30px auto;padding:20px;background:#191919;border-radius:12px}
@@ -30,7 +31,6 @@ main{max-width:1100px;margin:auto;padding:15px}
 .upload label{display:block;margin:15px 0 7px}
 .upload input{width:100%;padding:10px;background:#292929;color:white;border:1px solid #444;border-radius:6px}
 .upload button{width:100%}
-.upload button:disabled{opacity:.5;cursor:not-allowed}
 .note{font-size:13px;color:#aaa;line-height:1.6}
 footer{text-align:center;padding:35px 15px;color:#888;font-size:13px}
 @media(max-width:600px){
@@ -44,7 +44,6 @@ main{padding:10px}
 </style>
 </head>
 <body>
-
 <header>
 <h1>KAREDE KAL</h1>
 <p>Binlerce insan, binlerce hikâye.<br>Herkesin bir karesi var.</p>
@@ -58,38 +57,20 @@ main{padding:10px}
 Bir veya birden fazla bitişik kare seçebilirsin.
 </div>
 
-<div class="grid-wrap">
-<div id="grid"></div>
-</div>
-
+<div class="grid-wrap"><div id="grid"></div></div>
 <div id="status">Kareler yükleniyor...</div>
 <div id="selectionInfo">Dikdörtgen alan seçmek için iki köşeye dokun.</div>
-
-<button class="reset-button" type="button" id="resetButton">
-Seçimi temizle
-</button>
+<button class="reset-button" type="button" id="resetButton">Seçimi temizle</button>
 
 <section class="upload">
 <h2>Kare fotoğrafını yükle</h2>
-
 <label for="photoFile">Fotoğrafın</label>
 <input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp">
-
 <label for="socialLink">Instagram veya web sitesi bağlantın</label>
 <input id="socialLink" type="url" placeholder="https://...">
-
-<p class="note">
-Fotoğraflar yönetici onayından sonra yayımlanır.
-Yalnızca paylaşma hakkına sahip olduğun fotoğrafları gönderebilirsin.
-</p>
-
-<button type="button" id="uploadButton">
-Ödeme ve fotoğraf gönderimi
-</button>
-
-<p id="uploadInfo" class="note">
-Shopier ödeme bağlantısı henüz tamamlanmadı. Satın alma geçici olarak kapalıdır.
-</p>
+<p class="note">Fotoğraflar yönetici onayından sonra yayımlanır. Yalnızca paylaşma hakkına sahip olduğun fotoğrafları gönderebilirsin.</p>
+<button type="button" id="uploadButton">Ödeme ve fotoğraf gönderimi</button>
+<p id="uploadInfo" class="note">Shopier ödeme bağlantısı henüz tamamlanmadı. Satın alma geçici olarak kapalıdır.</p>
 </section>
 </main>
 
@@ -128,35 +109,44 @@ grid.append(...cells);
 async function loadSquares() {
   status.textContent = 'Kareler yükleniyor...';
 
-  const { data, error } = await supabase
-    .from('herkese_acik_kare_durumlari')
-    .select('satir,sutun,foto_url');
+  try {
+    const { data, error } = await supabase
+      .from('herkese_acik_kare_durumlari')
+      .select('satir,sutun,foto_url');
 
-  if (error) {
-    status.textContent = 'Kareler yüklenemedi. Sayfayı yenile.';
-    console.error(error);
-    return;
-  }
-
-  for (const square of data || []) {
-    const index = (square.satir - 1) * 100 + (square.sutun - 1);
-    const cell = cells[index];
-
-    if (!cell) continue;
-
-    cell.classList.add('taken');
-
-    if (square.foto_url) {
-      const img = document.createElement('img');
-      img.src = square.foto_url;
-      img.alt = 'Yayımlanmış kare';
-      img.loading = 'lazy';
-      cell.appendChild(img);
+    if (error) {
+      console.error('Supabase hatası:', error);
+      status.textContent = 'HATA: ' + error.message +
+        ' | Kod: ' + (error.code || 'bilinmiyor');
+      return;
     }
-  }
 
-  karelerYuklendi = true;
-  status.textContent = 'Kareler başarıyla yüklendi.';
+    for (const square of data || []) {
+      const index = (Number(square.satir) - 1) * 100 +
+                    (Number(square.sutun) - 1);
+      const cell = cells[index];
+
+      if (!cell) continue;
+
+      cell.classList.add('taken');
+
+      if (square.foto_url) {
+        const img = document.createElement('img');
+        img.src = square.foto_url;
+        img.alt = 'Yayımlanmış kare';
+        img.loading = 'lazy';
+        cell.appendChild(img);
+      }
+    }
+
+    karelerYuklendi = true;
+    status.textContent = 'Kareler başarıyla yüklendi.';
+
+  } catch (err) {
+    console.error(err);
+    status.textContent = 'BAĞLANTI HATASI: ' +
+      (err.message || String(err));
+  }
 }
 
 function temizleSecim() {
@@ -167,7 +157,6 @@ function temizleSecim() {
   selectedSquares = [];
   secilenKareSayisi = 0;
   firstCell = null;
-
   selectionInfo.textContent =
     'Dikdörtgen alan seçmek için iki köşeye dokun.';
 }
@@ -176,7 +165,6 @@ grid.addEventListener('click', function(e) {
   if (!karelerYuklendi) return;
 
   const cell = e.target.closest('.cell');
-
   if (!cell || cell.classList.contains('taken')) return;
 
   const index = Number(cell.dataset.index);
@@ -188,7 +176,6 @@ grid.addEventListener('click', function(e) {
     firstCell = { row, col };
     cell.classList.add('selected');
     selectedSquares = [cell];
-
     selectionInfo.textContent =
       'İlk köşe seçildi. Karşı köşeyi seç.';
     return;
@@ -205,11 +192,7 @@ grid.addEventListener('click', function(e) {
   for (let r = minRow; r <= maxRow; r++) {
     for (let c = minCol; c <= maxCol; c++) {
       const target = cells[r * 100 + c];
-
-      if (target.classList.contains('taken')) {
-        available = false;
-      }
-
+      if (target.classList.contains('taken')) available = false;
       squares.push(target);
     }
   }
@@ -222,18 +205,14 @@ grid.addEventListener('click', function(e) {
   }
 
   temizleSecim();
-
   squares.forEach(cell => cell.classList.add('selected'));
-
   selectedSquares = squares;
   secilenKareSayisi = squares.length;
 
-  const total = secilenKareSayisi * 44;
-
   status.textContent = secilenKareSayisi + ' kare seçildi.';
-
   selectionInfo.textContent =
-    secilenKareSayisi + ' kare × 44 TL = ' + total + ' TL';
+    secilenKareSayisi + ' kare × 44 TL = ' +
+    (secilenKareSayisi * 44) + ' TL';
 });
 
 document.getElementById('resetButton').addEventListener('click', () => {
@@ -243,7 +222,7 @@ document.getElementById('resetButton').addEventListener('click', () => {
 
 async function odemeBaslat() {
   if (!karelerYuklendi) {
-    alert('Kareler henüz yüklenmedi. Lütfen bekle.');
+    alert('Kareler henüz yüklenmedi.');
     return;
   }
 
@@ -254,7 +233,7 @@ async function odemeBaslat() {
 
   const photo = document.getElementById('photoFile').files[0];
 
-  if (photo && !['image/jpeg', 'image/png', 'image/webp'].includes(photo.type)) {
+  if (photo && !['image/jpeg','image/png','image/webp'].includes(photo.type)) {
     alert('Lütfen JPG, PNG veya WEBP fotoğrafı seç.');
     return;
   }
@@ -265,17 +244,14 @@ async function odemeBaslat() {
   }
 
   const total = secilenKareSayisi * 44;
-
-  uploadInfo.textContent =
-    'Seçimin: ' + secilenKareSayisi +
+  uploadInfo.textContent = 'Seçimin: ' + secilenKareSayisi +
     ' kare. Toplam: ' + total +
     ' TL. Shopier bağlantısı henüz aktif değil.';
 
-  alert('Ödeme sistemi henüz aktif değil. Satın alma işlemi şu anda yapılamıyor.');
+  alert('Ödeme sistemi henüz aktif değil. Satın alma şu anda yapılamıyor.');
 }
 
 uploadButton.addEventListener('click', odemeBaslat);
-
 loadSquares();
 </script>
 </body>
