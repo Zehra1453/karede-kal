@@ -1,0 +1,216 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karede Kal - Başvurular</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101010;color:white;font-family:Arial,sans-serif;padding:20px}
+main{max-width:850px;margin:auto}
+h1,h2{color:#ff8a24}
+.card{background:#202020;padding:18px;border-radius:12px;margin:15px 0}
+input,button{padding:12px;border:0;border-radius:6px;margin:5px 0}
+input{width:100%}
+button{background:#ff8a24;font-weight:bold;cursor:pointer}
+.reject{background:#a83232;color:white}
+img{width:100%;max-height:350px;object-fit:contain;background:#111}
+.small{color:#aaa;font-size:13px}
+#panel{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>KAREDE KAL</h1>
+<h2>Yönetici Başvuru Paneli</h2>
+
+<section id="login" class="card">
+<h3>Yönetici girişi</h3>
+<input id="email" type="email" placeholder="E-posta">
+<input id="password" type="password" placeholder="Şifre">
+<button id="loginButton">Giriş yap</button>
+<p id="loginInfo" class="small"></p>
+</section>
+
+<section id="panel">
+<div class="card">
+<button id="refreshButton">Başvuruları yenile</button>
+<button id="logoutButton">Çıkış yap</button>
+<p id="info" class="small">Başvurular yükleniyor...</p>
+</div>
+<div id="applications"></div>
+</section>
+</main>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const db = createClient(
+ 'https://zrvjdwxuurldboxmpmzj.supabase.co',
+ 'sb_publishable_Y2EYP4DQLhAlp5-xVVAQlw_mMBeryim'
+);
+
+const loginBox = document.getElementById('login');
+const panel = document.getElementById('panel');
+const loginInfo = document.getElementById('loginInfo');
+const info = document.getElementById('info');
+const applications = document.getElementById('applications');
+
+async function yoneticiKontrol() {
+ const {data:{session}} = await db.auth.getSession();
+
+ if (!session) {
+  loginBox.style.display = 'block';
+  panel.style.display = 'none';
+  return;
+ }
+
+ const {data,error} = await db.rpc('yonetici_mi');
+
+ if (error || data !== true) {
+  await db.auth.signOut();
+  loginInfo.textContent = 'Yönetici yetkisi bulunamadı.';
+  return;
+ }
+
+ loginBox.style.display = 'none';
+ panel.style.display = 'block';
+ await listele();
+}
+
+document.getElementById('loginButton').onclick = async () => {
+ const email = document.getElementById('email').value.trim();
+ const password = document.getElementById('password').value;
+
+ loginInfo.textContent = 'Giriş yapılıyor...';
+
+ const {error} = await db.auth.signInWithPassword({
+  email,
+  password
+ });
+
+ if (error) {
+  loginInfo.textContent = 'Giriş başarısız: ' + error.message;
+  return;
+ }
+
+ await yoneticiKontrol();
+};
+
+async function listele() {
+ info.textContent = 'Başvurular yükleniyor...';
+ applications.replaceChildren();
+
+ const {data,error} = await db
+  .from('kare_fotograf_basvurulari')
+  .select('*')
+  .eq('durum','bekliyor')
+  .order('created_at',{ascending:true});
+
+ if (error) {
+  info.textContent = 'Başvurular alınamadı: ' + error.message;
+  return;
+ }
+
+ if (!data || data.length === 0) {
+  info.textContent = 'Bekleyen başvuru yok.';
+  return;
+ }
+
+ info.textContent = data.length + ' bekleyen başvuru.';
+
+ for (const item of data) {
+  const card = document.createElement('article');
+  card.className = 'card';
+
+  const heading = document.createElement('h3');
+  heading.textContent =
+   'Başvuru: ' + item.id;
+
+  const dimensions = document.createElement('p');
+  dimensions.textContent =
+   'Başlangıç: ' + item.baslangic_satir + ', ' +
+   item.baslangic_sutun +
+   ' | Alan: ' + item.yukseklik + ' × ' +
+   item.genislik;
+
+  const photo = document.createElement('img');
+  photo.alt = 'Başvuru fotoğrafı';
+
+  const {data:fileData,error:fileError} = await db.storage
+   .from('kare-fotograflari')
+   .createSignedUrl(item.foto_yolu,3600);
+
+  if (!fileError && fileData?.signedUrl) {
+   photo.src = fileData.signedUrl;
+  } else {
+   photo.alt = 'Fotoğraf açılamadı: ' + (fileError?.message || '');
+  }
+
+  const link = document.createElement('p');
+  link.className = 'small';
+
+  if (item.instagram_link) {
+   const a = document.createElement('a');
+   a.href = item.instagram_link;
+   a.target = '_blank';
+   a.rel = 'noopener noreferrer';
+   a.textContent = 'Bağlantıyı aç';
+   a.style.color = '#ff8a24';
+   link.append(a);
+  }
+
+  const note = document.createElement('p');
+  note.className = 'small';
+  note.textContent =
+   'Onaylama bu aşamada yalnızca başvuru durumunu değiştirecektir; fotoğrafı henüz ana alanda yayımlamaz.';
+
+  const approve = document.createElement('button');
+  approve.textContent = 'Başvuruyu onayla';
+  approve.onclick = () => durumDegistir(item.id,'onaylandi');
+
+  const reject = document.createElement('button');
+  reject.textContent = 'Reddet';
+  reject.className = 'reject';
+  reject.onclick = () => {
+   const reason = prompt('Ret nedeni:');
+   if (reason && reason.trim()) {
+    durumDegistir(item.id,'reddedildi',reason.trim());
+   }
+  };
+
+  card.append(heading,dimensions,photo,link,note,approve,reject);
+  applications.append(card);
+ }
+}
+
+async function durumDegistir(id,durum,red_nedeni=null) {
+ const {error} = await db
+  .from('kare_fotograf_basvurulari')
+  .update({durum,red_nedeni})
+  .eq('id',id);
+
+ if (error) {
+  alert('İşlem başarısız: ' + error.message);
+  return;
+ }
+
+ await listele();
+}
+
+document.getElementById('refreshButton').onclick = listele;
+
+document.getElementById('logoutButton').onclick = async () => {
+ await db.auth.signOut();
+ await yoneticiKontrol();
+};
+
+db.auth.onAuthStateChange(() => {
+ setTimeout(yoneticiKontrol,0);
+});
+
+yoneticiKontrol();
+</script>
+</body>
+</html>
