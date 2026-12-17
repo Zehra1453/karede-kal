@@ -174,5 +174,23 @@ gridElement.addEventListener('click', function(e) {
 <div id="selectionInfo">
   Kare seçimi için iki köşeye dokun.
 </div>
+  <section style="max-width:500px;margin:30px auto;padding:20px;background:#191919;border-radius:12px;color:white">
+  <h2 style="color:#ff8a24">Kare fotoğrafını yükle</h2>
+
+  <label>Fotoğrafın</label>
+  <input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp">
+
+  <label style="display:block;margin-top:15px">Instagram veya web sitesi bağlantın</label>
+  <input id="socialLink" type="url" placeholder="https://...">
+
+  <p style="font-size:13px;color:#aaa">
+    Fotoğrafın yönetici onayından sonra yayımlanır.
+  </p>
+
+  <button type="button" onclick="alert('Ödeme ve rezervasyon bağlantısı tamamlandığında yükleme açılacaktır.')">
+    Fotoğrafımı gönder
+  </button>
+</section>
+  
 </body>
 </html>
