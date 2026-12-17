@@ -5,7 +5,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Karede Kal</title>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101010;color:#fff;font-family:Arial,sans-serif}
@@ -30,190 +29,155 @@ main{max-width:1100px;margin:auto;padding:15px}
 footer{text-align:center;padding:35px 15px;color:#888;font-size:13px}
 </style>
 </head>
-
 <body>
-
 <header>
 <h1>KAREDE KAL</h1>
 <p>Binlerce insan, binlerce hikâye. Herkesin bir karesi var.</p>
 <div class="price">1 Kare = 44 TL</div>
 <p>Bir kare de senin olsun.</p>
 </header>
-
 <main>
-<div class="info">
-10.000 karelik ortak alanımızdan kendine bir yer seç.
-</div>
-
-<div class="grid-wrap">
-<div id="grid"></div>
-</div>
-
+<div class="info">10.000 karelik ortak alanımızdan kendine bir yer seç.</div>
+<div class="grid-wrap"><div id="grid"></div></div>
 <div id="status">Kareler yükleniyor...</div>
 <div id="selectionInfo">Dikdörtgen alan seçmek için iki köşeye dokun.</div>
-
 <section class="upload">
 <h2>Kare fotoğrafını yükle</h2>
-
 <label for="photoFile">Fotoğrafın</label>
-<input id="photoFile" type="file"
-accept="image/jpeg,image/png,image/webp">
-
+<input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp">
 <label for="socialLink">Instagram veya web sitesi bağlantın</label>
 <input id="socialLink" type="url" placeholder="https://...">
-
-<p style="font-size:13px;color:#aaa">
-Fotoğraflar yönetici onayından sonra yayımlanır.
-</p>
-
-<button type="button" id="uploadButton">
-Fotoğrafımı gönder
-</button>
-
-<p id="uploadInfo" style="color:#aaa;font-size:13px">
-Ödeme ve fotoğraf gönderim sistemi henüz hazırlanıyor.
-</p>
+<p style="font-size:13px;color:#aaa">Fotoğraflar yönetici onayından sonra yayımlanır.</p>
+<button type="button" id="uploadButton">Fotoğrafımı gönder</button>
+<p id="uploadInfo" style="color:#aaa;font-size:13px">Ödeme ve fotoğraf gönderim sistemi hazırlanıyor.</p>
 </section>
-
 </main>
-
-<footer>
-© Karede Kal · Bir kare de senin olsun.
-</footer>
+<footer>© Karede Kal · Bir kare de senin olsun.</footer>
 
 <script type="module">
-import { createClient } from
-'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const SUPABASE_URL =
-'https://zrvjdwxuurldboxmpmzj.supabase.co';
+const SUPABASE_URL='https://zrvjdwxuurldboxmpmzj.supabase.co';
+const SUPABASE_KEY='sb_publishable_Y2EYP4DQLhALp5-xVVAQlw_mMBeryim';
+const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
 
-const SUPABASE_KEY =
-'sb_publishable_Y2EYP4DQLhALp5-xVVAQlw_mMBeryim';
+const grid=document.getElementById('grid');
+const status=document.getElementById('status');
+const selectionInfo=document.getElementById('selectionInfo');
 
-const supabase = createClient(SUPABASE_URL,SUPABASE_KEY);
-
-const grid = document.getElementById('grid');
-const status = document.getElementById('status');
-const selectionInfo = document.getElementById('selectionInfo');
-
-let firstCell = null;
+let firstCell=null;
+let selectedSquares=[];
+let secilenKareSayisi=0;
 
 for(let i=0;i<10000;i++){
-  const cell=document.createElement('div');
-  cell.className='cell';
-  cell.dataset.index=i;
-  grid.appendChild(cell);
+ const cell=document.createElement('div');
+ cell.className='cell';
+ cell.dataset.index=i;
+ grid.appendChild(cell);
 }
 
 async function loadSquares(){
-  const {data,error}=await supabase
-    .from('herkese_acik_kareler')
-    .select('id,satir,sutun,foto_url');
+ const {data,error}=await supabase
+  .from('herkese_acik_kareler')
+  .select('id,satir,sutun,foto_url');
 
-  if(error){
-    status.textContent='Kareler yüklenemedi.';
-    console.error(error);
-    return;
+ if(error){
+  status.textContent='Kareler yüklenemedi.';
+  console.error(error);
+  return;
+ }
+
+ for(const square of data||[]){
+  const index=(square.satir-1)*100+(square.sutun-1);
+  const cell=grid.children[index];
+
+  if(cell){
+   cell.classList.add('taken');
+   if(square.foto_url){
+    const img=document.createElement('img');
+    img.src=square.foto_url;
+    img.alt='Yayımlanmış kare';
+    cell.appendChild(img);
+   }
   }
+ }
+ status.textContent='Kareler başarıyla yüklendi.';
+}
 
-  for(const square of data || []){
-    const index=(square.satir-1)*100+(square.sutun-1);
-    const cell=grid.children[index];
-
-    if(cell && square.foto_url){
-      cell.classList.add('taken');
-
-      const img=document.createElement('img');
-      img.src=square.foto_url;
-      img.alt='Yayımlanmış kare';
-      cell.appendChild(img);
-    }
-  }
-
-  status.textContent='Kareler başarıyla yüklendi.';
+function temizleSecim(){
+ document.querySelectorAll('.cell.selected')
+  .forEach(c=>c.classList.remove('selected'));
+ selectedSquares=[];
+ secilenKareSayisi=0;
 }
 
 grid.addEventListener('click',function(e){
-  const cell=e.target.closest('.cell');
+ const cell=e.target.closest('.cell');
+ if(!cell||cell.classList.contains('taken'))return;
 
-  if(!cell || cell.classList.contains('taken')) return;
+ const index=Number(cell.dataset.index);
+ const row=Math.floor(index/100);
+ const col=index%100;
 
-  const index=Number(cell.dataset.index);
-  const row=Math.floor(index/100);
-  const col=index%100;
+ if(firstCell===null){
+  temizleSecim();
+  firstCell={row,col};
+  cell.classList.add('selected');
+  selectionInfo.textContent='İlk köşe seçildi. Karşı köşeyi seç.';
+  return;
+ }
 
-  if(firstCell===null){
-    firstCell={row,col};
-    selectionInfo.textContent=
-      'İlk köşe seçildi. Şimdi karşı köşeye dokun.';
-    return;
+ const minRow=Math.min(firstCell.row,row);
+ const maxRow=Math.max(firstCell.row,row);
+ const minCol=Math.min(firstCell.col,col);
+ const maxCol=Math.max(firstCell.col,col);
+
+ let available=true;
+ let squares=[];
+
+ for(let r=minRow;r<=maxRow;r++){
+  for(let c=minCol;c<=maxCol;c++){
+   const target=grid.children[r*100+c];
+   if(target.classList.contains('taken'))available=false;
+   squares.push(target);
   }
+ }
 
-  const minRow=Math.min(firstCell.row,row);
-  const maxRow=Math.max(firstCell.row,row);
-  const minCol=Math.min(firstCell.col,col);
-  const maxCol=Math.max(firstCell.col,col);
-
-  document.querySelectorAll('.cell.selected')
-    .forEach(c=>c.classList.remove('selected'));
-
-  let available=true;
-
-  for(let r=minRow;r<=maxRow;r++){
-    for(let c=minCol;c<=maxCol;c++){
-      const target=grid.children[r*100+c];
-
-      if(target.classList.contains('taken')){
-        available=false;
-      }
-    }
-  }
-
-  if(available){
-    for(let r=minRow;r<=maxRow;r++){
-      for(let c=minCol;c<=maxCol;c++){
-        grid.children[r*100+c].classList.add('selected');
-      }
-    }
-
-    const count=(maxRow-minRow+1)*(maxCol-minCol+1);
-
-    status.textContent=count+' kare seçildi.';
-    selectionInfo.textContent=
-      count+' kare × 44 TL = '+(count*44)+' TL';
-  }else{
-    selectionInfo.textContent=
-      'Bu alanın içinde dolu kare var. Başka alan seç.';
-  }
-
-  firstCell=null;
+ if(available){
+  temizleSecim();
+  squares.forEach(c=>c.classList.add('selected'));
+  selectedSquares=squares.map(c=>Number(c.dataset.index));
+  secilenKareSayisi=selectedSquares.length;
+  const total=secilenKareSayisi*44;
+  status.textContent=secilenKareSayisi+' kare seçildi.';
+  selectionInfo.textContent=
+   secilenKareSayisi+' kare × 44 TL = '+total+' TL';
+ }else{
+  temizleSecim();
+  selectionInfo.textContent='Bu alanda dolu kare var. Başka alan seç.';
+ }
+ firstCell=null;
 });
 
-document.getElementById('uploadButton')
-.addEventListener('click',function(){
-  document.getElementById('uploadInfo').textContent=
-    'Ödeme ve güvenli fotoğraf gönderim sistemi henüz aktif değil.';
+async function odemeBaslat(){
+ if(secilenKareSayisi<1){
+  alert('Önce kare alanı seçmelisin.');
+  return;
+ }
+ const toplamTutar=secilenKareSayisi*44;
+ alert(
+  'Seçilen kare: '+secilenKareSayisi+
+  '\nToplam tutar: '+toplamTutar+' TL'+
+  '\nÖdeme bağlantısı henüz aktif değil.'
+ );
+}
+
+document.getElementById('uploadButton').addEventListener('click',()=>{
+ odemeBaslat();
 });
 
 loadSquares();
-async function odemeBaslat() {
-  const kareSayisi = secilenKareSayisi;
-
-  if (!kareSayisi || kareSayisi < 1) {
-    alert("Önce kare alanı seçmelisin.");
-    return;
-  }
-
-  const toplamTutar = kareSayisi * 44;
-
-  alert(
-    "Seçilen kare: " + kareSayisi +
-    "\nToplam tutar: " + toplamTutar + " TL" +
-    "\nÖdeme bağlantısı henüz çoklu kare satışına bağlanmadı."
-  );
-}
 </script>
-
 </body>
 </html>
+
