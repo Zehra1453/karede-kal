@@ -1,133 +1,96 @@
 
-
 <!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Karede Kal | Bir Kare de Senin Olsun</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karede Kal</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#08090c;color:#f5f5f5;font-family:Arial,sans-serif}
-header{padding:25px 18px;text-align:center;border-bottom:1px solid #25252b}
-.logo{font-size:27px;font-weight:800;letter-spacing:2px}
-.logo span{color:#ff633f}
-header p{color:#999;font-size:13px}
-main{max-width:1000px;margin:auto;padding:28px 16px}
-.intro{text-align:center;padding:30px 0}
-.intro h1{font-size:clamp(27px,6vw,46px);margin:0 0 12px}
-.intro p{color:#aaa;line-height:1.7}
-.price{color:#ff704d;font-weight:bold;font-size:23px}
-.stats{display:flex;justify-content:center;gap:35px;margin:25px 0;text-align:center;flex-wrap:wrap}
-.stat strong{display:block;font-size:22px}
-.stat small{color:#999}
-.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:25px 0}
-button{border:0;border-radius:10px;padding:13px 19px;font-size:14px;font-weight:bold;cursor:pointer}
-.primary{background:#ff633f;color:white}
-.secondary{background:#24242c;color:white}
-.canvas-wrap{background:#111218;border:1px solid #292932;border-radius:15px;padding:15px;overflow:hidden}
-.canvas-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:15px;color:#aaa;font-size:12px}
-.grid-scroll{overflow:auto;max-height:65vh}
-#grid{display:grid;grid-template-columns:repeat(100,9px);gap:2px;width:max-content;margin:auto}
-.cell{width:9px;height:9px;padding:0;border-radius:2px;background:#292a33;border:0}
-.cell.taken{background:#ff633f}
-.cell.selected{outline:2px solid white}
-.legend{text-align:center;color:#999;font-size:12px;margin-top:15px}
-footer{text-align:center;padding:35px;color:#777;font-size:12px}
-.status{text-align:center;color:#aaa;font-size:12px;margin:12px}
+body{margin:0;background:#101010;color:#fff;font-family:Arial,sans-serif}
+header{text-align:center;padding:35px 15px}
+h1{font-size:36px;color:#ff8a24;margin:10px}
+header p{color:#bbb}
+.price{font-size:22px;color:#ff8a24;font-weight:bold}
+main{max-width:1100px;margin:auto;padding:15px}
+.info{text-align:center;margin:20px 0;color:#ccc}
+.grid-wrap{overflow:auto;background:#191919;padding:12px;border-radius:12px}
+#grid{display:grid;grid-template-columns:repeat(100,minmax(5px,1fr));gap:2px;min-width:600px}
+.cell{aspect-ratio:1;background:#343434;border-radius:1px;overflow:hidden}
+.cell.taken{background:#ff8a24}
+.cell img{width:100%;height:100%;object-fit:cover;display:block}
+footer{text-align:center;padding:35px 15px;color:#888;font-size:13px}
 </style>
 </head>
 <body>
 <header>
- <div class="logo">KAREDE <span>KAL.</span></div>
- <p>Bir kare de senin olsun.</p>
+<h1>KAREDE KAL</h1>
+<p>Binlerce insan, binlerce hikâye. Herkesin bir karesi var.</p>
+<div class="price">1 Kare = 44 TL</div>
+<p>Bir kare de senin olsun.</p>
 </header>
 
 <main>
- <section class="intro">
-  <h1>Bu tuvalde senin de bir yerin var.</h1>
-  <p>10.000 kare. 10.000 hikâye.<br>
-  Bir kare seç, fotoğrafını bırak ve dijital tuvalde yerini al.</p>
-  <div class="price">Bir kare: 44 TL</div>
- </section>
-
- <div class="stats">
-  <div class="stat"><strong>10.000</strong><small>Toplam kare</small></div>
-  <div class="stat"><strong id="count">0</strong><small>Dolu kare</small></div>
-  <div class="stat"><strong>44 TL</strong><small>Kare fiyatı</small></div>
- </div>
-
- <div class="actions">
-  <button class="primary" onclick="scrollToGrid()">Tuvali keşfet</button>
- </div>
-
- <section class="canvas-wrap">
-  <div class="canvas-head">
-   <span>✦ DİJİTAL TUVAL</span>
-   <span>100 × 100 KARE</span>
-  </div>
-  <div class="grid-scroll" id="gridArea">
-   <div id="grid"></div>
-  </div>
-  <div class="legend">■ Boş kare &nbsp; ■ Dolu kare</div>
-  <div class="status" id="status">Kareler yükleniyor...</div>
- </section>
+<div class="info">
+Aşağıda 10.000 karelik ortak alanımızı görebilirsin.
+</div>
+<div class="grid-wrap">
+<div id="grid"></div>
+</div>
+<div class="info" id="status">Kareler yükleniyor...</div>
 </main>
 
 <footer>
- KAREDE KAL © 2026<br><br>
- Her karenin bir hikâyesi var.
+© Karede Kal · Bir kare de senin olsun.
 </footer>
 
-<script>
-const SUPABASE_URL = 'https://zrvjdwxuurldboxmpmzj.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_Y2EYP4DQLhALp5-xVVAQlw_mMBeryim';
+<script type="module">
+import { createClient } from
+'https://esm.sh/@supabase/supabase-js@2';
+
+const SUPABASE_URL =
+'https://zrvjdwxuurldboxmpmzj.supabase.co';
+
+const SUPABASE_KEY =
+'sb_publishable_Y2EYP4DQLhALp5-xVVAQlw_mMBeryim';
+
+const supabase = createClient(SUPABASE_URL,SUPABASE_KEY);
 
 const grid = document.getElementById('grid');
+const status = document.getElementById('status');
 
-function scrollToGrid(){
- document.getElementById('gridArea').scrollIntoView({behavior:'smooth'});
-}
-
-for(let i=1;i<=10000;i++){
- const cell=document.createElement('div');
- cell.className='cell';
- cell.title='Kare '+i;
- grid.appendChild(cell);
+for(let i=0;i<10000;i++){
+  const cell=document.createElement('div');
+  cell.className='cell';
+  cell.dataset.index=i;
+  grid.appendChild(cell);
 }
 
 async function loadSquares(){
- try{
-  const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2');
-  const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
-
   const {data,error}=await supabase
-   .from('herkese_acik_kareler')
-   .select('satir,sutun,foto_url');
+    .from('herkese_acik_kareler')
+    .select('id,satir,sutun,foto_url');
 
-  if(error) throw error;
+  if(error){
+    status.textContent='Kareler yüklenemedi. Daha sonra tekrar deneyin.';
+    console.error(error);
+    return;
+  }
 
-  data.forEach(kare=>{
-   const id=(kare.satir-1)*100+kare.sutun;
-   const cell=grid.children[id-1];
+  for(const square of data || []){
+    const index=(square.satir-1)*100+(square.sutun-1);
+    const cell=grid.children[index];
 
-   if(cell){
-    cell.classList.add('taken');
-    if(kare.foto_url){
-     cell.style.backgroundImage='url("'+kare.foto_url+'")';
-     cell.style.backgroundSize='cover';
-     cell.style.backgroundPosition='center';
+    if(cell && square.foto_url){
+      cell.classList.add('taken');
+      const img=document.createElement('img');
+      img.src=square.foto_url;
+      img.alt='Yayımlanmış kare';
+      cell.appendChild(img);
     }
-   }
-  });
+  }
 
-  document.getElementById('count').textContent=data.length;
-  document.getElementById('status').textContent='Kareler başarıyla yüklendi.';
-
- }catch(error){
-  document.getElementById('status').textContent='Kareler yüklenemedi: '+error.message;
-  console.error(error);
- }
+  status.textContent='Kareler başarıyla yüklendi.';
 }
 
 loadSquares();
