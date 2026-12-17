@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karede Kal | Yönetim</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101010;color:white;font-family:Arial;padding:25px}
+main{max-width:500px;margin:60px auto}
+h1{color:#ff8a24;text-align:center}
+input,button{width:100%;padding:14px;margin:8px 0;border:0;border-radius:7px}
+button{background:#ff8a24;color:#111;font-weight:bold;cursor:pointer}
+#panel{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Karede Kal Yönetim</h1>
+
+<section id="giris">
+<input id="email" type="email" placeholder="E-posta adresin">
+<input id="sifre" type="password" placeholder="Şifren">
+<button onclick="girisYap()">Giriş Yap</button>
+<p id="mesaj"></p>
+</section>
+
+<section id="panel">
+<h2>Yönetim Paneli</h2>
+<p>Yönetici girişi başarılı.</p>
+<button onclick="cikisYap()">Çıkış Yap</button>
+</section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://zrvjdwxuurldboxmpmzj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Y2EYP4DQLhALp5-xVVAQlw_mMBeryim";
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+async function girisYap(){
+  const email=document.getElementById("email").value.trim();
+  const sifre=document.getElementById("sifre").value;
+  const mesaj=document.getElementById("mesaj");
+  mesaj.textContent="Kontrol ediliyor...";
+
+  const {data,error}=await db.auth.signInWithPassword({
+    email,password:sifre
+  });
+
+  if(error){
+    mesaj.textContent="Giriş başarısız: "+error.message;
+    return;
+  }
+
+  const {data:yetki,error:yetkiHata}=await db.rpc("yonetici_mi");
+
+  if(yetkiHata || yetki!==true){
+    await db.auth.signOut();
+    mesaj.textContent="Bu hesap yönetici yetkisine sahip değil.";
+    return;
+  }
+
+  document.getElementById("giris").style.display="none";
+  document.getElementById("panel").style.display="block";
+}
+
+async function cikisYap(){
+  await db.auth.signOut();
+  location.reload();
+}
+</script>
+</body>
+</html>
