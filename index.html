@@ -1,0 +1,222 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Karede Kal | Bir Kare de Senin Olsun</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#08090c;color:#f5f5f5;
+ font-family:Arial,sans-serif;
+}
+header{
+ padding:25px 18px;text-align:center;
+ border-bottom:1px solid #25252b;
+}
+.logo{font-size:27px;font-weight:800;letter-spacing:2px}
+.logo span{color:#ff633f}
+header p{color:#999;font-size:13px}
+main{max-width:1000px;margin:auto;padding:28px 16px}
+.intro{text-align:center;padding:30px 0}
+.intro h1{font-size:clamp(27px,6vw,46px);margin:0 0 12px}
+.intro p{color:#aaa;line-height:1.7}
+.price{color:#ff704d;font-weight:bold;font-size:23px}
+.stats{
+ display:flex;justify-content:center;gap:35px;
+ margin:25px 0;text-align:center;flex-wrap:wrap;
+}
+.stat strong{display:block;font-size:22px}
+.stat small{color:#999}
+.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:25px 0}
+button{
+ border:0;border-radius:10px;padding:13px 19px;
+ font-size:14px;font-weight:bold;cursor:pointer;
+}
+.primary{background:#ff633f;color:white}
+.secondary{background:#24242c;color:white}
+.canvas-wrap{
+ background:#111218;border:1px solid #292932;
+ border-radius:15px;padding:15px;overflow:hidden;
+}
+.canvas-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:15px;color:#aaa;font-size:12px}
+.grid-scroll{overflow:auto;max-height:65vh}
+#grid{
+ display:grid;grid-template-columns:repeat(100,9px);
+ gap:2px;width:max-content;margin:auto;
+}
+.cell{
+ width:9px;height:9px;padding:0;border-radius:2px;
+ background:#292a33;border:0;
+}
+.cell:hover{background:#ff704d}
+.cell.taken{background:#ff633f}
+.cell.selected{outline:2px solid white}
+.legend{text-align:center;color:#999;font-size:12px;margin-top:15px}
+footer{text-align:center;padding:35px;color:#777;font-size:12px}
+.modal{
+ display:none;position:fixed;inset:0;background:#000d;
+ z-index:5;align-items:center;justify-content:center;padding:15px;
+}
+.modal.show{display:flex}
+.panel{
+ background:#17181f;border:1px solid #353540;
+ border-radius:18px;padding:23px;width:100%;max-width:430px;
+ max-height:90vh;overflow:auto;
+}
+.panel h2{margin-top:0}
+.panel label{display:block;margin:15px 0 7px;font-size:13px}
+.panel input{
+ width:100%;padding:13px;border-radius:9px;
+ background:#090a0e;color:white;border:1px solid #444;
+}
+.panel input[type=file]{font-size:12px}
+.panel button{width:100%;margin-top:12px}
+#preview{max-width:100%;max-height:180px;display:none;margin:12px auto;border-radius:8px}
+.note{font-size:11px;color:#aaa;line-height:1.6}
+.close{float:right;background:#30303a;color:white;padding:7px 12px}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">KAREDE <span>KAL.</span></div>
+ <p>Bir kare de senin olsun.</p>
+</header>
+
+<main>
+ <section class="intro">
+  <h1>Bu tuvalde senin de bir yerin var.</h1>
+  <p>10.000 kare. 10.000 hikâye.<br>
+  Bir kare seç, fotoğrafını bırak ve dijital tuvalde yerini al.</p>
+  <div class="price">Bir kare: 44 TL</div>
+ </section>
+
+ <div class="stats">
+  <div class="stat"><strong>10.000</strong><small>Toplam kare</small></div>
+  <div class="stat"><strong id="count">0</strong><small>Dolu kare</small></div>
+  <div class="stat"><strong>44 TL</strong><small>Kare fiyatı</small></div>
+ </div>
+
+ <div class="actions">
+  <button class="primary" onclick="chooseCell()">Kare al · 44 TL</button>
+  <button class="secondary" onclick="document.getElementById('grid').scrollIntoView({behavior:'smooth'})">Tuvali keşfet ↓</button>
+ </div>
+
+ <section class="canvas-wrap">
+  <div class="canvas-head">
+   <span>✦ DİJİTAL TUVAL</span>
+   <span>100 × 100 KARE</span>
+  </div>
+  <div class="grid-scroll">
+   <div id="grid"></div>
+  </div>
+  <div class="legend">■ Boş kare &nbsp; ■ Seçili / dolu kare</div>
+ </section>
+</main>
+
+<footer>
+ KAREDE KAL © 2026<br><br>
+ Her karenin bir hikâyesi var.
+</footer>
+
+<div class="modal" id="modal">
+ <div class="panel">
+  <button class="close" onclick="closeModal()">✕</button>
+  <h2>Kareni yerleştir</h2>
+  <p id="selectedText">Bir kare seçtin.</p>
+
+  <label>Shopier sipariş numarası</label>
+  <input id="order" placeholder="Örn. 12345678">
+
+  <label>Instagram veya internet sitesi (isteğe bağlı)</label>
+  <input id="link" placeholder="@kullanici veya site.com">
+
+  <label>Fotoğrafını seç</label>
+  <input type="file" id="photo" accept="image/png,image/jpeg,image/webp">
+  <img id="preview" alt="Fotoğraf önizlemesi">
+
+  <p class="note">
+   Bu ilk sürüm bir taslaktır. Sipariş numarası henüz Shopier üzerinden doğrulanmıyor. Fotoğraflar sunucuya kaydedilmiyor.
+  </p>
+
+  <button class="primary" onclick="placeImage()">Önizlemede karemi yerleştir</button>
+  <button class="secondary" onclick="closeModal()">Vazgeç</button>
+ </div>
+</div>
+
+<script>
+const grid=document.getElementById('grid');
+const modal=document.getElementById('modal');
+let selected=null;
+let images={};
+
+for(let i=1;i<=10000;i++){
+ const cell=document.createElement('button');
+ cell.className='cell';
+ cell.title='Kare '+i;
+ cell.setAttribute('aria-label','Kare '+i);
+ cell.onclick=()=>selectCell(i,cell);
+ grid.appendChild(cell);
+}
+
+function selectCell(id,element){
+ selected=id;
+ document.querySelectorAll('.cell.selected').forEach(c=>c.classList.remove('selected'));
+ element.classList.add('selected');
+ document.getElementById('selectedText').textContent='Seçtiğin kare: #'+id+' · 44 TL';
+ modal.classList.add('show');
+}
+
+function chooseCell(){
+ document.getElementById('grid').scrollIntoView({behavior:'smooth'});
+}
+
+function closeModal(){
+ modal.classList.remove('show');
+}
+
+document.getElementById('photo').addEventListener('change',function(){
+ const file=this.files[0];
+ if(!file)return;
+ if(file.size>8*1024*1024){
+  alert('Görsel en fazla 8 MB olabilir.');
+  this.value='';
+  return;
+ }
+ const reader=new FileReader();
+ reader.onload=e=>{
+  const img=document.getElementById('preview');
+  img.src=e.target.result;
+  img.style.display='block';
+ };
+ reader.readAsDataURL(file);
+});
+
+function placeImage(){
+ const file=document.getElementById('photo').files[0];
+ const order=document.getElementById('order').value.trim();
+ if(!order||!file){
+  alert('Sipariş numarası ve fotoğraf gerekli.');
+  return;
+ }
+ if(!selected)return;
+
+ const cell=grid.children[selected-1];
+ cell.classList.add('taken');
+ cell.classList.remove('selected');
+ cell.style.backgroundImage='url('+document.getElementById('preview').src+')';
+ cell.style.backgroundSize='cover';
+ cell.style.backgroundPosition='center';
+
+ images[selected]=true;
+ document.getElementById('count').textContent=
+  Object.keys(images).length;
+
+ alert('Önizleme tamamlandı! Bu işlem henüz gerçek sipariş onayı veya kalıcı yayınlama değildir.');
+ closeModal();
+}
+</script>
+</body>
+</html>
