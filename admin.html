@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -7,12 +8,16 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101010;color:white;font-family:Arial;padding:25px}
-main{max-width:500px;margin:60px auto}
+body{margin:0;background:#101010;color:#fff;font-family:Arial;padding:20px}
+main{max-width:850px;margin:35px auto}
 h1{color:#ff8a24;text-align:center}
-input,button{width:100%;padding:14px;margin:8px 0;border:0;border-radius:7px}
+input,button{width:100%;padding:13px;margin:7px 0;border:0;border-radius:7px}
 button{background:#ff8a24;color:#111;font-weight:bold;cursor:pointer}
+.card{background:#202020;padding:15px;margin:15px 0;border-radius:10px}
+img{width:100%;max-height:350px;object-fit:contain;background:#080808}
+.red{background:#a83232;color:white}
 #panel{display:none}
+small{color:#bbb}
 </style>
 </head>
 <body>
@@ -20,54 +25,132 @@ button{background:#ff8a24;color:#111;font-weight:bold;cursor:pointer}
 <h1>Karede Kal Yönetim</h1>
 
 <section id="giris">
-<input id="email" type="email" placeholder="E-posta adresin">
-<input id="sifre" type="password" placeholder="Şifren">
+<input id="email" type="email" placeholder="Yönetici e-postası">
+<input id="sifre" type="password" placeholder="Şifre">
 <button onclick="girisYap()">Giriş Yap</button>
 <p id="mesaj"></p>
 </section>
 
 <section id="panel">
-<h2>Yönetim Paneli</h2>
-<p>Yönetici girişi başarılı.</p>
-<button onclick="cikisYap()">Çıkış Yap</button>
+<h2>Onay Bekleyen Fotoğraflar</h2>
+<button onclick="listele()">Listeyi Yenile</button>
+<div id="liste"></div>
+<button class="red" onclick="cikisYap()">Çıkış Yap</button>
 </section>
 </main>
 
 <script>
-const SUPABASE_URL = "https://zrvjdwxuurldboxmpmzj.supabase.co";
-const SUPABASE_KEY = "sb_publishable_Y2EYP4DQLhALp5-xVVAQlw_mMBeryim";
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const URL="https://zrvjdwxuurldboxmpmzj.supabase.co";
+const KEY="sb_publishable_Y2EYP4DQLhALp5-xVVAQlw_mMBeryim";
+const db=supabase.createClient(URL,KEY);
 
 async function girisYap(){
-  const email=document.getElementById("email").value.trim();
-  const sifre=document.getElementById("sifre").value;
-  const mesaj=document.getElementById("mesaj");
-  mesaj.textContent="Kontrol ediliyor...";
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("sifre").value;
+ const mesaj=document.getElementById("mesaj");
+ mesaj.textContent="Kontrol ediliyor...";
 
-  const {data,error}=await db.auth.signInWithPassword({
-    email,password:sifre
-  });
+ const {error}=await db.auth.signInWithPassword({email,password});
+ if(error){mesaj.textContent="Giriş başarısız: "+error.message;return;}
 
-  if(error){
-    mesaj.textContent="Giriş başarısız: "+error.message;
-    return;
+ const {data,error:yetkiHata}=await db.rpc("yonetici_mi");
+ if(yetkiHata || data!==true){
+  await db.auth.signOut();
+  mesaj.textContent="Bu hesap yönetici değil.";
+  return;
+ }
+
+ document.getElementById("giris").style.display="none";
+ document.getElementById("panel").style.display="block";
+ listele();
+}
+
+async function listele(){
+ const alan=document.getElementById("liste");
+ alan.textContent="Fotoğraflar yükleniyor...";
+
+ const {data,error}=await db.from("kareler")
+  .select("id,satir,sutun,foto_url,instagram_link,kullanici_adi")
+  .eq("onaylandi",false)
+  .not("foto_url","is",null)
+  .order("created_at",{ascending:true});
+
+ if(error){alan.textContent="Liste alınamadı: "+error.message;return;}
+ if(!data || data.length===0){
+  alan.textContent="Şu anda onay bekleyen fotoğraf yok.";
+  return;
+ }
+
+ alan.innerHTML="";
+ for(const kare of data){
+  const kart=document.createElement("div");
+  kart.className="card";
+
+  const baslik=document.createElement("p");
+  baslik.textContent="Kare: "+kare.id+" | Satır: "+kare.satir+" | Sütun: "+kare.sutun;
+  kart.appendChild(baslik);
+
+  if(kare.foto_url){
+   let resimUrl=kare.foto_url;
+   if(!resimUrl.startsWith("http")){
+    const {data:dosya}=await db.storage
+      .from("kare-fotograflari")
+      .createSignedUrl(resimUrl,300);
+    if(dosya) resimUrl=dosya.signedUrl;
+   }
+   if(resimUrl.startsWith("http")){
+    const img=document.createElement("img");
+    img.src=resimUrl;
+    img.alt="Onay bekleyen fotoğraf";
+    kart.appendChild(img);
+   }else{
+    const hata=document.createElement("p");
+    hata.textContent="Fotoğraf görüntülenemedi.";
+    kart.appendChild(hata);
+   }
   }
 
-  const {data:yetki,error:yetkiHata}=await db.rpc("yonetici_mi");
+  const bilgi=document.createElement("small");
+  bilgi.textContent="Kullanıcı: "+(kare.kullanici_adi||"Belirtilmemiş")+
+   " | Instagram: "+(kare.instagram_link||"Yok");
+  kart.appendChild(bilgi);
 
-  if(yetkiHata || yetki!==true){
-    await db.auth.signOut();
-    mesaj.textContent="Bu hesap yönetici yetkisine sahip değil.";
-    return;
-  }
+  const onay=document.createElement("button");
+  onay.textContent="Fotoğrafı Onayla";
+  onay.onclick=()=>kararVer(kare.id,true);
+  kart.appendChild(onay);
 
-  document.getElementById("giris").style.display="none";
-  document.getElementById("panel").style.display="block";
+  const red=document.createElement("button");
+  red.className="red";
+  red.textContent="Fotoğrafı Reddet";
+  red.onclick=()=>kararVer(kare.id,false);
+  kart.appendChild(red);
+
+  alan.appendChild(kart);
+ }
+}
+
+async function kararVer(id,onay){
+ let redNedeni=null;
+ if(!onay){
+  redNedeni=prompt("Reddetme nedenini yaz:");
+  if(redNedeni===null)return;
+ }
+
+ const {error}=await db.from("kareler").update({
+  onaylandi:onay,
+  durum:onay?"dolu":"reddedildi",
+  red_nedeni:redNedeni
+ }).eq("id",id);
+
+ if(error){alert("İşlem başarısız: "+error.message);return;}
+ alert(onay?"Fotoğraf onaylandı.":"Fotoğraf reddedildi.");
+ listele();
 }
 
 async function cikisYap(){
-  await db.auth.signOut();
-  location.reload();
+ await db.auth.signOut();
+ location.reload();
 }
 </script>
 </body>
