@@ -5,58 +5,24 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Karede Kal | Fotoğraf Gönder</title>
-
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- padding:20px;
- background:#101010;
- color:white;
- font-family:Arial,sans-serif
-}
-main{
- max-width:500px;
- margin:40px auto;
- background:#202020;
- padding:22px;
- border-radius:12px
-}
+body{margin:0;padding:20px;background:#101010;color:white;font-family:Arial,sans-serif}
+main{max-width:500px;margin:40px auto;background:#202020;padding:22px;border-radius:12px}
 h1{color:#ff8a24;text-align:center}
 p{color:#bbb;line-height:1.6}
 label{display:block;margin:16px 0 7px}
-input{
- width:100%;
- padding:12px;
- background:#292929;
- color:white;
- border:1px solid #444;
- border-radius:7px
-}
-button{
- width:100%;
- padding:14px;
- margin-top:20px;
- background:#ff8a24;
- border:0;
- border-radius:7px;
- font-weight:bold;
- cursor:pointer
-}
-button:disabled{opacity:.5;cursor:not-allowed}
+input{width:100%;padding:12px;background:#292929;color:white;border:1px solid #444;border-radius:7px}
+button{width:100%;padding:14px;margin-top:20px;background:#ff8a24;border:0;border-radius:7px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
 #mesaj{white-space:pre-wrap}
 a{color:#ff8a24;text-decoration:none}
 </style>
 </head>
-
 <body>
 <main>
 <h1>Fotoğrafını Gönder</h1>
-
-<p>
-Ödeme sonrasında aldığın sipariş koduyla fotoğrafını bize ilet.
-Fotoğrafın yönetici onayından sonra yayımlanacaktır.
-</p>
+<p>Ödeme sonrasında aldığın sipariş koduyla fotoğrafını ilet. Fotoğrafın yönetici onayından sonra yayımlanacaktır.</p>
 
 <label for="siparis">Shopier sipariş kodun</label>
 <input id="siparis" placeholder="Sipariş kodu">
@@ -67,22 +33,91 @@ Fotoğrafın yönetici onayından sonra yayımlanacaktır.
 <label for="instagram">Instagram veya web sitesi bağlantın</label>
 <input id="instagram" type="url" placeholder="https://...">
 
-<button id="gonder" disabled>Fotoğrafı Gönder</button>
+<label for="kullanici">Adın (isteğe bağlı)</label>
+<input id="kullanici" type="text" maxlength="60" placeholder="Görüntülenecek ad">
 
-<p id="mesaj">
-Fotoğraf gönderimi, Shopier ödeme doğrulaması tamamlandığında açılacaktır.
-</p>
+<button id="gonder">Fotoğrafı Gönder</button>
+<p id="mesaj"></p>
 
 <p><a href="index.html">← Ana sayfaya dön</a></p>
 </main>
 
 <script>
-const mesaj=document.getElementById("mesaj");
-const buton=document.getElementById("gonder");
+const FUNCTION_URL =
+"https://zrvjdwxuurldboxmpmzj.supabase.co/functions/v1/fotograf-basvurusu";
 
-buton.addEventListener("click",()=>{
- mesaj.textContent=
- "Ödeme doğrulama sistemi henüz tamamlanmadı. Fotoğraf başvurusu şu anda alınmıyor.";
+const SUPABASE_KEY = "BURAYA INDEX.HTML DOSYANDAKI CALISAN YENI PUBLISHABLE ANAHTARI KOY";
+
+const mesaj = document.getElementById("mesaj");
+const buton = document.getElementById("gonder");
+
+buton.addEventListener("click", async () => {
+ const siparis = document.getElementById("siparis").value.trim();
+ const foto = document.getElementById("foto").files[0];
+ const instagram = document.getElementById("instagram").value.trim();
+ const kullanici = document.getElementById("kullanici").value.trim();
+
+ if (!siparis) {
+  mesaj.textContent = "Sipariş kodunu gir.";
+  return;
+ }
+
+ if (!foto) {
+  mesaj.textContent = "Fotoğraf seç.";
+  return;
+ }
+
+ if (!["image/jpeg","image/png","image/webp"].includes(foto.type)) {
+  mesaj.textContent = "JPG, PNG veya WEBP fotoğraf seç.";
+  return;
+ }
+
+ if (foto.size > 5 * 1024 * 1024) {
+  mesaj.textContent = "Fotoğraf en fazla 5 MB olabilir.";
+  return;
+ }
+
+ if (instagram && !/^https?:\/\/.+/i.test(instagram)) {
+  mesaj.textContent = "Geçerli bir bağlantı gir.";
+  return;
+ }
+
+ const form = new FormData();
+ form.append("siparis_kodu", siparis);
+ form.append("foto", foto);
+ form.append("instagram_link", instagram);
+ form.append("kullanici_adi", kullanici);
+
+ buton.disabled = true;
+ mesaj.textContent = "Fotoğraf gönderiliyor...";
+
+ try {
+  const response = await fetch(FUNCTION_URL, {
+   method: "POST",
+   headers: {
+    "apikey": SUPABASE_KEY,
+    "Authorization": "Bearer " + SUPABASE_KEY
+   },
+   body: form
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+   throw new Error(result.error || "Gönderim başarısız.");
+  }
+
+  mesaj.textContent = result.message || "Başvurun alındı.";
+  document.getElementById("siparis").value = "";
+  document.getElementById("foto").value = "";
+  document.getElementById("instagram").value = "";
+  document.getElementById("kullanici").value = "";
+
+ } catch (error) {
+  mesaj.textContent = "Hata: " + error.message;
+ } finally {
+  buton.disabled = false;
+ }
 });
 </script>
 </body>
