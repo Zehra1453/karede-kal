@@ -1,47 +1,62 @@
 
+
 <!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Karede Kal</title>
+<title>Karede Kal | Bir kare de senin olsun</title>
+<meta name="description" content="10.000 karelik ortak alanda kendi fotoğrafına yer aç. Bir kare de senin olsun.">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101010;color:#fff;font-family:Arial,sans-serif}
 header{text-align:center;padding:35px 15px}
 h1{font-size:36px;color:#ff8a24;margin:10px}
-header p{color:#bbb}
-.price{font-size:22px;color:#ff8a24;font-weight:bold}
+header p{color:#bbb;line-height:1.5}
+.price{font-size:23px;color:#ff8a24;font-weight:bold}
 main{max-width:1100px;margin:auto;padding:15px}
-.info{text-align:center;margin:20px 0;color:#ccc}
+.info{text-align:center;margin:20px 0;color:#ccc;line-height:1.6}
 .grid-wrap{overflow:auto;background:#191919;padding:12px;border-radius:12px}
 #grid{display:grid;grid-template-columns:repeat(100,minmax(5px,1fr));gap:2px;min-width:600px}
 .cell{aspect-ratio:1;background:#343434;border-radius:1px;overflow:hidden;cursor:pointer}
 .cell.taken{background:#ff8a24;cursor:not-allowed}
-.cell.selected{outline:2px solid #ff8a24;background:#ff8a24}
+.cell.selected{outline:2px solid #fff;background:#ff8a24}
 .cell img{width:100%;height:100%;object-fit:cover;display:block}
-#status,#selectionInfo{text-align:center;padding:12px;color:#ff8a24;font-weight:bold}
+#status,#selectionInfo{text-align:center;padding:12px;color:#ff8a24;font-weight:bold;line-height:1.5}
+.reset-button,.upload button{padding:13px 18px;background:#ff8a24;border:0;border-radius:7px;font-weight:bold;margin-top:12px;cursor:pointer}
+.reset-button{display:block;margin:10px auto}
 .upload{max-width:500px;margin:30px auto;padding:20px;background:#191919;border-radius:12px}
 .upload h2{color:#ff8a24}
 .upload label{display:block;margin:15px 0 7px}
-.upload input{width:100%;max-width:100%;padding:9px}
-.upload button,.reset-button{padding:12px;background:#ff8a24;border:0;border-radius:6px;font-weight:bold;margin-top:15px;cursor:pointer}
-.reset-button{display:block;margin:10px auto}
+.upload input{width:100%;padding:10px;background:#292929;color:white;border:1px solid #444;border-radius:6px}
+.upload button{width:100%}
 .upload button:disabled{opacity:.5;cursor:not-allowed}
+.note{font-size:13px;color:#aaa;line-height:1.6}
 footer{text-align:center;padding:35px 15px;color:#888;font-size:13px}
+@media(max-width:600px){
+header{padding:25px 10px}
+h1{font-size:30px}
+main{padding:10px}
+.grid-wrap{padding:7px}
+#grid{min-width:600px}
+.upload{padding:16px}
+}
 </style>
 </head>
 <body>
 
 <header>
 <h1>KAREDE KAL</h1>
-<p>Binlerce insan, binlerce hikâye. Herkesin bir karesi var.</p>
+<p>Binlerce insan, binlerce hikâye.<br>Herkesin bir karesi var.</p>
 <div class="price">1 Kare = 44 TL</div>
 <p>Bir kare de senin olsun.</p>
 </header>
 
 <main>
-<div class="info">10.000 karelik ortak alanımızdan kendine bir yer seç.</div>
+<div class="info">
+10.000 karelik ortak alanımızdan kendine bir yer seç.<br>
+Bir veya birden fazla bitişik kare seçebilirsin.
+</div>
 
 <div class="grid-wrap">
 <div id="grid"></div>
@@ -49,7 +64,10 @@ footer{text-align:center;padding:35px 15px;color:#888;font-size:13px}
 
 <div id="status">Kareler yükleniyor...</div>
 <div id="selectionInfo">Dikdörtgen alan seçmek için iki köşeye dokun.</div>
-<button class="reset-button" type="button" id="resetButton">Seçimi temizle</button>
+
+<button class="reset-button" type="button" id="resetButton">
+Seçimi temizle
+</button>
 
 <section class="upload">
 <h2>Kare fotoğrafını yükle</h2>
@@ -60,16 +78,17 @@ footer{text-align:center;padding:35px 15px;color:#888;font-size:13px}
 <label for="socialLink">Instagram veya web sitesi bağlantın</label>
 <input id="socialLink" type="url" placeholder="https://...">
 
-<p style="font-size:13px;color:#aaa">
+<p class="note">
 Fotoğraflar yönetici onayından sonra yayımlanır.
+Yalnızca paylaşma hakkına sahip olduğun fotoğrafları gönderebilirsin.
 </p>
 
 <button type="button" id="uploadButton">
 Ödeme ve fotoğraf gönderimi
 </button>
 
-<p id="uploadInfo" style="color:#aaa;font-size:13px">
-Ödeme bağlantısı hazırlanıyor. Ödeme aktif olduğunda fotoğraf gönderimi açılacaktır.
+<p id="uploadInfo" class="note">
+Shopier ödeme bağlantısı henüz tamamlanmadı. Satın alma geçici olarak kapalıdır.
 </p>
 </section>
 </main>
@@ -88,10 +107,12 @@ const grid = document.getElementById('grid');
 const status = document.getElementById('status');
 const selectionInfo = document.getElementById('selectionInfo');
 const uploadInfo = document.getElementById('uploadInfo');
+const uploadButton = document.getElementById('uploadButton');
 
 let firstCell = null;
 let selectedSquares = [];
 let secilenKareSayisi = 0;
+let karelerYuklendi = false;
 
 const cells = [];
 
@@ -108,8 +129,8 @@ async function loadSquares() {
   status.textContent = 'Kareler yükleniyor...';
 
   const { data, error } = await supabase
-    .from('herkese_acik_kareler')
-    .select('id,satir,sutun,foto_url');
+    .from('herkese_acik_kare_durumlari')
+    .select('satir,sutun,foto_url');
 
   if (error) {
     status.textContent = 'Kareler yüklenemedi. Sayfayı yenile.';
@@ -134,6 +155,7 @@ async function loadSquares() {
     }
   }
 
+  karelerYuklendi = true;
   status.textContent = 'Kareler başarıyla yüklendi.';
 }
 
@@ -151,6 +173,8 @@ function temizleSecim() {
 }
 
 grid.addEventListener('click', function(e) {
+  if (!karelerYuklendi) return;
+
   const cell = e.target.closest('.cell');
 
   if (!cell || cell.classList.contains('taken')) return;
@@ -193,7 +217,7 @@ grid.addEventListener('click', function(e) {
   if (!available) {
     temizleSecim();
     selectionInfo.textContent =
-      'Bu alanda dolu kare var. Başka bir alan seç.';
+      'Bu alanda dolu veya rezerve kare var. Başka bir alan seç.';
     return;
   }
 
@@ -210,7 +234,6 @@ grid.addEventListener('click', function(e) {
 
   selectionInfo.textContent =
     secilenKareSayisi + ' kare × 44 TL = ' + total + ' TL';
-
 });
 
 document.getElementById('resetButton').addEventListener('click', () => {
@@ -219,6 +242,11 @@ document.getElementById('resetButton').addEventListener('click', () => {
 });
 
 async function odemeBaslat() {
+  if (!karelerYuklendi) {
+    alert('Kareler henüz yüklenmedi. Lütfen bekle.');
+    return;
+  }
+
   if (secilenKareSayisi < 1) {
     alert('Önce kare alanı seçmelisin.');
     return;
@@ -236,15 +264,17 @@ async function odemeBaslat() {
     return;
   }
 
+  const total = secilenKareSayisi * 44;
+
   uploadInfo.textContent =
     'Seçimin: ' + secilenKareSayisi +
-    ' kare. Toplam: ' + (secilenKareSayisi * 44) +
-    ' TL. Shopier ödeme bağlantısı henüz hazır değil.';
+    ' kare. Toplam: ' + total +
+    ' TL. Shopier bağlantısı henüz aktif değil.';
 
-  alert('Ödeme sistemi henüz aktif değil. Shopier bağlantısı tamamlandığında satın alma açılacak.');
+  alert('Ödeme sistemi henüz aktif değil. Satın alma işlemi şu anda yapılamıyor.');
 }
 
-document.getElementById('uploadButton').addEventListener('click', odemeBaslat);
+uploadButton.addEventListener('click', odemeBaslat);
 
 loadSquares();
 </script>
