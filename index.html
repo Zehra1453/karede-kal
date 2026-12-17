@@ -217,6 +217,20 @@ function placeImage(){
  alert('Önizleme tamamlandı! Bu işlem henüz gerçek sipariş onayı veya kalıcı yayınlama değildir.');
  closeModal();
 }
+ const SUPABASE_URL = 'https://zrvjdwxuurldboxmpmzj.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Y2EYP4DQLhALp5-xVVAQlw_mMBeryim';
+
+(async function () {
+  try {
+    const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+    const { error } = await supabase.from('kareler').select('id').limit(1);
+    if (error) throw error;
+    alert('Supabase bağlantısı başarılı!');
+  } catch (error) {
+    alert('Bağlantı hatası: ' + error.message);
+  }
+})();
 </script>
 </body>
 </html>
