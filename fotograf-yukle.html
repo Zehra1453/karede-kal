@@ -1,0 +1,59 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karede Kal | Fotoğraf Gönder</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#101010;color:white;font-family:Arial}
+main{max-width:500px;margin:40px auto;background:#202020;padding:22px;border-radius:12px}
+h1{color:#ff8a24;text-align:center}
+p{color:#bbb;line-height:1.6}
+label{display:block;margin:16px 0 7px}
+input{width:100%;padding:12px;background:#292929;color:white;border:1px solid #444;border-radius:7px}
+button{width:100%;padding:14px;margin-top:20px;background:#ff8a24;border:0;border-radius:7px;font-weight:bold}
+#mesaj{white-space:pre-wrap}
+</style>
+</head>
+<body>
+<main>
+<h1>Fotoğrafını Gönder</h1>
+<p>Ödeme sonrasında aldığın sipariş koduyla fotoğrafını bize ilet. Fotoğrafın yönetici onayından sonra yayımlanacaktır.</p>
+
+<label for="siparis">Sipariş kodun</label>
+<input id="siparis" placeholder="Sipariş kodu">
+
+<label for="foto">Fotoğrafın</label>
+<input id="foto" type="file" accept="image/jpeg,image/png,image/webp">
+
+<label for="instagram">Instagram veya web sitesi bağlantın</label>
+<input id="instagram" type="url" placeholder="https://...">
+
+<button id="gonder">Fotoğrafı Gönder</button>
+<p id="mesaj"></p>
+</main>
+
+<script>
+const mesaj=document.getElementById("mesaj");
+
+document.getElementById("gonder").addEventListener("click",()=>{
+ const siparis=document.getElementById("siparis").value.trim();
+ const foto=document.getElementById("foto").files[0];
+
+ if(!siparis){
+  mesaj.textContent="Sipariş kodunu gir.";
+  return;
+ }
+
+ if(!foto){
+  mesaj.textContent="Fotoğraf seç.";
+  return;
+ }
+
+ mesaj.textContent="Fotoğraf gönderimi, Shopier ödeme doğrulaması tamamlandığında açılacak.";
+});
+</script>
+</body>
+</html>
