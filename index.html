@@ -95,6 +95,7 @@ async function loadSquares(){
 
 loadSquares();
 </script>
+  
 <style>
 .cell.selected {
   outline: 2px solid #ff8a24;
@@ -103,14 +104,64 @@ loadSquares();
 </style>
 
 <script>
-const cells = document.querySelectorAll('.cell');
+const gridElement = document.getElementById('grid');
+const statusElement = document.getElementById('status');
+let firstCell = null;
 
-cells.forEach(cell => {
-  cell.addEventListener('click', () => {
-    if (cell.classList.contains('taken')) return;
-    cell.classList.toggle('selected');
-  });
+gridElement.addEventListener('click', function(e) {
+  const cell = e.target.closest('.cell');
+
+  if (!cell || cell.classList.contains('taken')) return;
+
+  const index = Number(cell.dataset.index);
+  const row = Math.floor(index / 100);
+  const col = index % 100;
+
+  if (firstCell === null) {
+    firstCell = {row, col};
+    statusElement.textContent = 'Şimdi dikdörtgen alanın karşı köşesine dokun.';
+    return;
+  }
+
+  const minRow = Math.min(firstCell.row, row);
+  const maxRow = Math.max(firstCell.row, row);
+  const minCol = Math.min(firstCell.col, col);
+  const maxCol = Math.max(firstCell.col, col);
+
+  document.querySelectorAll('.cell.selected')
+    .forEach(c => c.classList.remove('selected'));
+
+  let available = true;
+
+  for (let r = minRow; r <= maxRow; r++) {
+    for (let c = minCol; c <= maxCol; c++) {
+      const target = gridElement.children[r * 100 + c];
+
+      if (target.classList.contains('taken')) {
+        available = false;
+      }
+    }
+  }
+
+  if (available) {
+    for (let r = minRow; r <= maxRow; r++) {
+      for (let c = minCol; c <= maxCol; c++) {
+        gridElement.children[r * 100 + c]
+          .classList.add('selected');
+      }
+    }
+
+    const count = (maxRow-minRow+1)*(maxCol-minCol+1);
+    statusElement.textContent =
+      count + ' kare seçildi. Toplam: ' + (count*44) + ' TL';
+  } else {
+    statusElement.textContent =
+      'Bu alanın içinde dolu kare var. Başka alan seç.';
+  }
+
+  firstCell = null;
 });
 </script>
+
 </body>
 </html>
