@@ -197,6 +197,22 @@ document.getElementById('uploadButton')
 });
 
 loadSquares();
+async function odemeBaslat() {
+  const kareSayisi = secilenKareSayisi;
+
+  if (!kareSayisi || kareSayisi < 1) {
+    alert("Önce kare alanı seçmelisin.");
+    return;
+  }
+
+  const toplamTutar = kareSayisi * 44;
+
+  alert(
+    "Seçilen kare: " + kareSayisi +
+    "\nToplam tutar: " + toplamTutar + " TL" +
+    "\nÖdeme bağlantısı henüz çoklu kare satışına bağlanmadı."
+  );
+}
 </script>
 
 </body>
