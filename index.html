@@ -359,7 +359,56 @@ document.getElementById('resetButton').addEventListener('click',()=>{
  status.textContent='Seçimin temizlendi.';
 });
 
-document.getElementById('uploadButton').addEventListener('click',()=>{
+document.getElementById('uploadButton').addEventListener('click', async () => {
+  if (!karelerYuklendi) {
+    alert('Kareler henüz yüklenmedi.');
+    return;
+  }
+
+  if (selectedSquares.length === 0) {
+    alert('Önce kare alanı seçmelisin.');
+    return;
+  }
+
+  const rows = selectedSquares.map(c => Math.floor(Number(c.dataset.index) / 100));
+  const cols = selectedSquares.map(c => Number(c.dataset.index) % 100);
+
+  const minRow = Math.min(...rows);
+  const maxRow = Math.max(...rows);
+  const minCol = Math.min(...cols);
+  const maxCol = Math.max(...cols);
+
+  const button = document.getElementById('uploadButton');
+  button.disabled = true;
+  button.textContent = 'Ödeme bağlantısı hazırlanıyor...';
+
+  try {
+    const { data, error } = await supabase.functions.invoke(
+      'shopier-odeme-baslat',
+      {
+        body: {
+          kareSayisi: selectedSquares.length,
+          baslangicSatir: minRow + 1,
+          baslangicSutun: minCol + 1,
+          yukseklik: maxRow - minRow + 1,
+          genislik: maxCol - minCol + 1
+        }
+      }
+    );
+
+    if (error) throw error;
+    if (!data?.success || !data?.odeme_linki) {
+      throw new Error(data?.error || 'Ödeme bağlantısı oluşturulamadı.');
+    }
+
+    window.location.href = data.odeme_linki;
+
+  } catch (error) {
+    alert('Hata: ' + error.message);
+    button.disabled = false;
+    button.textContent = 'Ödeme ve fotoğraf gönderimi';
+  }
+});
  if(!karelerYuklendi){
   alert('Kareler henüz yüklenmedi.');
   return;
