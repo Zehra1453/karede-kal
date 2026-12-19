@@ -67,5 +67,22 @@ sonuc.textContent = 'Hata: ' + err.message;
 }
 });
 </script>
+  <script>
+document.addEventListener("DOMContentLoaded", function () {
+  const params = new URLSearchParams(window.location.search);
+  const siparisKodu = params.get("siparis_kodu");
+
+  if (!siparisKodu) return;
+
+  const alan =
+    document.querySelector('[name="siparis_kodu"]') ||
+    document.getElementById("siparis_kodu");
+
+  if (alan) {
+    alan.value = siparisKodu;
+    alan.readOnly = true;
+  }
+});
+</script>
 </body>
 </html>
