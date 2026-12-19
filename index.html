@@ -1,5 +1,6 @@
 
 
+
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -35,7 +36,7 @@ main{max-width:1100px;margin:auto;padding:15px}
  min-height:0;
 }
 .cell.taken{background:#ff8a24;cursor:not-allowed}
-.cell.selected{outline:2px solid #fff;background:#ff8a24}
+.cell.selected{outline:2px solid white;background:#ff8a24}
 .photo-area{
  width:100%;
  height:100%;
@@ -83,18 +84,8 @@ main{max-width:1100px;margin:auto;padding:15px}
 }
 .upload button{width:100%}
 .note{font-size:13px;color:#aaa;line-height:1.6}
-footer{
- text-align:center;
- padding:35px 15px;
- color:#888;
- font-size:13px;
- line-height:2;
-}
-footer a{
- color:#ff8a24;
- text-decoration:none;
-}
-footer a:hover{text-decoration:underline}
+footer{text-align:center;padding:35px 15px;color:#888;font-size:13px;line-height:2}
+footer a{color:#ff8a24;text-decoration:none}
 @media(max-width:600px){
  header{padding:25px 10px}
  h1{font-size:30px}
@@ -121,19 +112,16 @@ Bir veya birden fazla bitişik kare seçebilirsin.
 </div>
 
 <div class="grid-wrap">
- <div id="grid"></div>
+<div id="grid"></div>
 </div>
 
 <div id="status">Kareler yükleniyor...</div>
 <div id="selectionInfo">Dikdörtgen alan seçmek için iki köşeye dokun.</div>
 
-<button class="reset-button" type="button" id="resetButton">
-Seçimi temizle
-</button>
+<button class="reset-button" type="button" id="resetButton">Seçimi temizle</button>
 
 <section class="upload">
 <h2>Kare fotoğrafını yükle</h2>
-
 <label for="photoFile">Fotoğrafın</label>
 <input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp">
 
@@ -145,10 +133,7 @@ Fotoğraflar yönetici onayından sonra yayımlanır.
 Yalnızca paylaşma hakkına sahip olduğun fotoğrafları gönderebilirsin.
 </p>
 
-<button type="button" id="uploadButton">
-Ödeme ve fotoğraf gönderimi
-</button>
-
+<button type="button" id="uploadButton">Ödeme ve fotoğraf gönderimi</button>
 <p id="uploadInfo" class="note">
 Shopier ödeme bağlantısı henüz tamamlanmadı. Satın alma geçici olarak kapalıdır.
 </p>
@@ -177,11 +162,9 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const grid = document.getElementById('grid');
 const status = document.getElementById('status');
 const selectionInfo = document.getElementById('selectionInfo');
-const uploadInfo = document.getElementById('uploadInfo');
 
 let firstCell = null;
 let selectedSquares = [];
-let secilenKareSayisi = 0;
 let karelerYuklendi = false;
 
 const cells = [];
@@ -255,7 +238,6 @@ async function loadSquares(){
    )continue;
 
    const img=document.createElement('img');
-
    img.className='photo-area';
    img.src=alan.yayinlanan_foto_url;
    img.alt='Yayımlanmış fotoğraf';
@@ -268,11 +250,11 @@ async function loadSquares(){
   }
 
   karelerYuklendi=true;
-  status.textContent='Kareler başarıyla yüklendi.';
+  status.textContent='10.000 kare hazır. Boş kareleri seçebilirsin.';
 
  }catch(error){
-  console.error(error);
-  status.textContent='Kareler yüklenemedi: '+error.message;
+  console.error('Kare yükleme hatası:',error);
+  status.textContent='Kareler yüklenemedi: '+(error.message||'Bağlantı hatası');
  }
 }
 
@@ -282,10 +264,9 @@ function temizleSecim(){
  }
 
  selectedSquares=[];
- secilenKareSayisi=0;
  firstCell=null;
 
- selectionInfo.textContent=
+ document.getElementById('selectionInfo').textContent=
   'Dikdörtgen alan seçmek için iki köşeye dokun.';
 }
 
@@ -293,7 +274,6 @@ grid.addEventListener('click',function(e){
  if(!karelerYuklendi)return;
 
  const cell=e.target.closest('.cell');
-
  if(!cell||cell.classList.contains('taken'))return;
 
  const index=Number(cell.dataset.index);
@@ -302,12 +282,11 @@ grid.addEventListener('click',function(e){
 
  if(firstCell===null){
   temizleSecim();
-
   firstCell={row,col};
   cell.classList.add('selected');
   selectedSquares=[cell];
 
-  selectionInfo.textContent=
+  document.getElementById('selectionInfo').textContent=
    'İlk köşe seçildi. Karşı köşeyi seç.';
   return;
  }
@@ -327,31 +306,24 @@ grid.addEventListener('click',function(e){
    if(target.classList.contains('taken')){
     available=false;
    }
-
    squares.push(target);
   }
  }
 
  if(!available){
   temizleSecim();
-
-  selectionInfo.textContent=
-   'Bu alanda dolu veya rezerve kare var. Başka bir alan seç.';
+  document.getElementById('selectionInfo').textContent=
+   'Bu alanda dolu veya rezerve kare var. Başka alan seç.';
   return;
  }
 
  temizleSecim();
-
  squares.forEach(cell=>cell.classList.add('selected'));
-
  selectedSquares=squares;
- secilenKareSayisi=squares.length;
 
- status.textContent=secilenKareSayisi+' kare seçildi.';
-
- selectionInfo.textContent=
-  secilenKareSayisi+' kare × 44 TL = '+
-  (secilenKareSayisi*44)+' TL';
+ const adet=squares.length;
+ document.getElementById('selectionInfo').textContent=
+  adet+' kare × 44 TL = '+(adet*44)+' TL';
 });
 
 document.getElementById('resetButton').addEventListener('click',()=>{
@@ -359,92 +331,58 @@ document.getElementById('resetButton').addEventListener('click',()=>{
  status.textContent='Seçimin temizlendi.';
 });
 
-document.getElementById('uploadButton').addEventListener('click', async () => {
-  if (!karelerYuklendi) {
-    alert('Kareler henüz yüklenmedi.');
-    return;
-  }
-
-  if (selectedSquares.length === 0) {
-    alert('Önce kare alanı seçmelisin.');
-    return;
-  }
-
-  const rows = selectedSquares.map(c => Math.floor(Number(c.dataset.index) / 100));
-  const cols = selectedSquares.map(c => Number(c.dataset.index) % 100);
-
-  const minRow = Math.min(...rows);
-  const maxRow = Math.max(...rows);
-  const minCol = Math.min(...cols);
-  const maxCol = Math.max(...cols);
-
-  const button = document.getElementById('uploadButton');
-  button.disabled = true;
-  button.textContent = 'Ödeme bağlantısı hazırlanıyor...';
-
-  try {
-    const { data, error } = await supabase.functions.invoke(
-      'shopier-odeme-baslat',
-      {
-        body: {
-          kareSayisi: selectedSquares.length,
-          baslangicSatir: minRow + 1,
-          baslangicSutun: minCol + 1,
-          yukseklik: maxRow - minRow + 1,
-          genislik: maxCol - minCol + 1
-        }
-      }
-    );
-
-    if (error) throw error;
-    if (!data?.success || !data?.odeme_linki) {
-      throw new Error(data?.error || 'Ödeme bağlantısı oluşturulamadı.');
-    }
-
-    window.location.href = data.odeme_linki;
-
-  } catch (error) {
-    alert('Hata: ' + error.message);
-    button.disabled = false;
-    button.textContent = 'Ödeme ve fotoğraf gönderimi';
-  }
-});
+document.getElementById('uploadButton').addEventListener('click',async()=>{
  if(!karelerYuklendi){
   alert('Kareler henüz yüklenmedi.');
   return;
  }
 
- if(secilenKareSayisi<1){
+ if(selectedSquares.length===0){
   alert('Önce kare alanı seçmelisin.');
   return;
  }
 
- const photo=document.getElementById('photoFile').files[0];
+ const rows=selectedSquares.map(c=>Math.floor(Number(c.dataset.index)/100));
+ const cols=selectedSquares.map(c=>Number(c.dataset.index)%100);
 
- if(photo&&!['image/jpeg','image/png','image/webp'].includes(photo.type)){
-  alert('Lütfen JPG, PNG veya WEBP fotoğrafı seç.');
-  return;
+ const minRow=Math.min(...rows);
+ const maxRow=Math.max(...rows);
+ const minCol=Math.min(...cols);
+ const maxCol=Math.max(...cols);
+
+ const button=document.getElementById('uploadButton');
+ button.disabled=true;
+ button.textContent='Ödeme bağlantısı hazırlanıyor...';
+
+ try{
+  const {data,error}=await supabase.functions.invoke(
+   'shopier-odeme-baslat',
+   {
+    body:{
+     kareSayisi:selectedSquares.length,
+     baslangicSatir:minRow+1,
+     baslangicSutun:minCol+1,
+     yukseklik:maxRow-minRow+1,
+     genislik:maxCol-minCol+1
+    }
+   }
+  );
+
+  if(error)throw error;
+  if(!data?.success||!data?.odeme_linki){
+   throw new Error(data?.error||'Ödeme bağlantısı oluşturulamadı.');
+  }
+
+  window.location.href=data.odeme_linki;
+
+ }catch(error){
+  alert('Ödeme hatası: '+error.message);
+  button.disabled=false;
+  button.textContent='Ödeme ve fotoğraf gönderimi';
  }
-
- if(photo&&photo.size>5*1024*1024){
-  alert('Fotoğraf en fazla 5 MB olabilir.');
-  return;
- }
-
- const total=secilenKareSayisi*44;
-
- uploadInfo.textContent=
-  'Seçimin: '+secilenKareSayisi+
-  ' kare. Toplam: '+total+
-  ' TL. Ödeme sistemi henüz aktif değil.';
-
- alert('Ödeme sistemi henüz aktif değil. Satın alma şu anda yapılamıyor.');
 });
 
 loadSquares();
 </script>
 </body>
 </html>
-
-
-
